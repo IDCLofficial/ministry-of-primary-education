@@ -78,7 +78,7 @@ export default function AboutUs() {
       <SectionHero
         aboutText={`The Imo State Ministry of Primary & Secondary Education is responsible for the regulation, standards, and administration of basic and secondary schooling across the state.\n
 Under the leadership of Prof. Bernard T.O. Ikegwuoha, the ministry ensures adherence to government‑approved curricula, oversees licensing of private schools, and collaborates with IMSUBEB and SEMB to raise teaching quality and infrastructure readiness.`}
-        imgSrc="/images/class5.png"
+        imgSrc="/images/main_about_us.webp"
         altText="Students in Imo State primary/secondary school"
       />
 
