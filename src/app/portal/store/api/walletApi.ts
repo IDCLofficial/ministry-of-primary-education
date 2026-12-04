@@ -38,6 +38,9 @@ export interface WalletTransaction {
 export interface WalletTransactionsResponse {
   transactions: WalletTransaction[]
   total: number
+  page: number
+  limit: number
+  totalPages: number
 }
 
 export interface PurchasePointsRequest {
@@ -154,9 +157,9 @@ export const walletApi = apiSlice.injectEndpoints({
       providesTags: ['Wallet'],
     }),
 
-    getWalletTransactions: builder.query<WalletTransactionsResponse, { walletId: string; examType: ExamTypeEnum }>({
-      query: ({ walletId, examType }) =>
-        `${endpoints.GET_WALLET_TRANSACTIONS(walletId)}?examType=${examType}`,
+    getWalletTransactions: builder.query<WalletTransactionsResponse, { walletId: string; examType: ExamTypeEnum; page?: number; limit?: number }>({
+      query: ({ walletId, examType, page = 1, limit = 20 }) =>
+        `${endpoints.GET_WALLET_TRANSACTIONS(walletId)}?examType=${examType}&page=${page}&limit=${limit}`,
       providesTags: ['Wallet'],
     }),
 

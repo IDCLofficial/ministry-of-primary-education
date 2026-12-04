@@ -1,16 +1,17 @@
 'use client'
 
 import { useState } from 'react'
-import { IoSwapHorizontalOutline } from 'react-icons/io5'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { IoArrowBack, IoSwapHorizontalOutline } from 'react-icons/io5'
 import Header from '../components/Header'
 import DashboardShell from '../components/DashboardShell'
 import { useAuth } from '../../providers/AuthProvider'
 import { ExamTypeEnum } from '../../store/api/authApi'
-import { useGetMyWalletsQuery, WalletSummary } from '../../store/api/walletApi'
+import { useGetMyWalletsQuery } from '../../store/api/walletApi'
 import WalletCard from './components/WalletCard'
 import TopUpModal from './components/TopUpModal'
 import TransferPointsModal from './components/TransferPointsModal'
-import WalletHistoryModal from './components/WalletHistoryModal'
 
 const EXAM_TYPES = Object.values(ExamTypeEnum)
 
@@ -34,11 +35,11 @@ const FALLBACK_COST_PER_POINT: Record<ExamTypeEnum, number> = {
 type ModalState =
   | { kind: 'none' }
   | { kind: 'topup'; examType: ExamTypeEnum; costPerPoint: number }
-  | { kind: 'history'; wallet: WalletSummary }
   | { kind: 'transfer'; examType?: ExamTypeEnum }
 
 export default function WalletPage() {
   const { school } = useAuth()
+  const router = useRouter()
   const { data: wallets = [], isLoading } = useGetMyWalletsQuery()
   const [modal, setModal] = useState<ModalState>({ kind: 'none' })
 
@@ -54,6 +55,14 @@ export default function WalletPage() {
       <div className="flex-1 mt-4 sm:mt-6">
         <div className="mx-auto">
           <DashboardShell active="wallet">
+            <Link
+              href="/portal/dashboard"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-700 mb-4 cursor-pointer"
+            >
+              <IoArrowBack className="w-4 h-4" />
+              Back to Schools
+            </Link>
+
             {/* ── Hero: total balance ── */}
             <div className="flex items-center justify-between gap-4 flex-wrap bg-green-50 border border-green-100 rounded-xl px-6 py-5 mb-6">
               <div>
@@ -85,7 +94,7 @@ export default function WalletPage() {
                       examType={examType}
                       wallet={wallet}
                       onAddMoney={() => setModal({ kind: 'topup', examType, costPerPoint })}
-                      onHistory={() => wallet && setModal({ kind: 'history', wallet })}
+                      onHistory={() => wallet && router.push(`/portal/dashboard/wallet/${encodeURIComponent(wallet.walletId)}`)}
                     />
                   )
                 })}
@@ -101,14 +110,6 @@ export default function WalletPage() {
           onClose={closeModal}
           examType={modal.examType}
           costPerPoint={modal.costPerPoint}
-        />
-      )}
-      {modal.kind === 'history' && (
-        <WalletHistoryModal
-          isOpen
-          onClose={closeModal}
-          walletId={modal.wallet.walletId}
-          examType={modal.wallet.examType}
         />
       )}
       {modal.kind === 'transfer' && (
