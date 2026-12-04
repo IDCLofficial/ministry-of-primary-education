@@ -3,6 +3,8 @@
 import React, { useRef, useState } from 'react'
 import { useAuth } from '../../providers/AuthProvider'
 import Image from 'next/image'
+import Link from 'next/link'
+import { IoWalletOutline } from 'react-icons/io5'
 import HeaderSkeleton from './HeaderSkeleton'
 import ChangePasswordModal from './ChangePasswordModal'
 import DeleteAccountModal from './DeleteAccountModal'
@@ -312,6 +314,14 @@ export default function Header({ schoolCount }: { schoolCount: number }) {
                                     <p className="text-xs font-semibold text-gray-800 max-w-[140px] truncate">{school.email}</p>
                                     <p className="text-[11px] text-gray-400 capitalize">AEE: {school.lga}</p>
                                 </div>
+
+                                <Link
+                                    href="/portal/dashboard/wallet"
+                                    aria-label="My Wallet"
+                                    className="flex items-center justify-center w-9 h-9 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors text-gray-600"
+                                >
+                                    <IoWalletOutline className="w-[18px] h-[18px]" />
+                                </Link>
 
                                 <button
                                     onClick={() => setShowMobileDrawer(true)}

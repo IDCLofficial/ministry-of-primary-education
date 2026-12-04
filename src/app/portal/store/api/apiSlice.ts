@@ -34,7 +34,7 @@ export const apiSlice = createApi({
             return headers
         },
     }),
-    tagTypes: ['School', 'Students'],
+    tagTypes: ['School', 'Students', 'Wallet'],
     endpoints: () => ({}),
 })
 

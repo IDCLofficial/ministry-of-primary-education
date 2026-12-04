@@ -1,13 +1,14 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { useCreateStudentPaymentMutation, ExamTypeEnum, SchoolByCodeResponse } from '../../store/api/authApi'
+import Link from 'next/link'
+import { ExamTypeEnum, SchoolByCodeResponse } from '../../store/api/authApi'
+import { useGetMyWalletsQuery, useCreateOrGetWalletMutation, usePurchasePointsMutation } from '../../store/api/walletApi'
 import toast from 'react-hot-toast'
-import { setSecureItem } from '@/app/result-checking/utils/secureStorage'
 
 // ─── Maintenance Config ────────────────────────────────────────────────────
 if (process.env.NEXT_PUBLIC_MODE === undefined){
-  throw new Error("Missing important variable: NEXT_PUBLIC_MODE") 
+  throw new Error("Missing important variable: NEXT_PUBLIC_MODE")
 }
 
 const PAYMENT_MAINTENANCE_MODE = false;
@@ -140,6 +141,10 @@ function MaintenanceOverlay({ onClose }: { onClose: () => void }) {
 }
 
 // ─── PaymentModal ──────────────────────────────────────────────────────────
+// Registers students at this school by spending points from the AEE's
+// per-exam wallet — no more one-off Paystack checkout per school. The AEE
+// pre-funds the wallet once (see /portal/dashboard/wallet) and allocates
+// points to whichever schools need them, from here.
 interface PaymentModalProps {
   isOpen: boolean
   onClose: () => void
@@ -151,20 +156,24 @@ interface PaymentModalProps {
 }
 
 export default function PaymentModal({ isOpen, onClose, onPaymentSuccess, numberOfStudents, examType, feePerStudent, school }: PaymentModalProps) {
-  const [createStudentPayment] = useCreateStudentPaymentMutation();
-  const [isProcessing, setIsProcessing] = useState(false);
+  const { data: wallets = [] } = useGetMyWalletsQuery(undefined, { skip: !isOpen })
+  const [createOrGetWallet] = useCreateOrGetWalletMutation()
+  const [purchasePoints, { isLoading: isProcessing }] = usePurchasePointsMutation()
   const [selectedStudentCount, setSelectedStudentCount] = useState(numberOfStudents);
   const [customInput, setCustomInput] = useState('');
 
+  const wallet = wallets.find((w) => w.examType === examType)
+  const walletPointsAvailable = wallet?.pointsAvailable ?? 0
+  const costPerPoint = wallet?.costPerPoint || feePerStudent
 
   const currentExamData = school?.exams?.find(e => e.name === examType);
-  const examPoints = currentExamData?.availablePoints || 0;
   const examTotalPoints = currentExamData?.totalPoints || 0;
   const examNumberOfStudents = currentExamData?.numberOfStudents || 0;
-  const maxPointsAllowed = examNumberOfStudents > 0 ? Math.max(0, examNumberOfStudents - examTotalPoints) : 0;
+  const neededPoints = examNumberOfStudents > 0 ? Math.max(0, examNumberOfStudents - examTotalPoints) : 0;
+  const maxPointsAllowed = Math.min(neededPoints, walletPointsAvailable);
 
   const minPurchasePoints = 1
-  const studentFees = selectedStudentCount * feePerStudent
+  const studentFees = selectedStudentCount * costPerPoint
   const totalAmount = studentFees
 
   const suggestions = [10, 20, 25, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500].filter(count => count >= minPurchasePoints && count <= maxPointsAllowed)
@@ -231,18 +240,20 @@ export default function PaymentModal({ isOpen, onClose, onPaymentSuccess, number
       toast.error(`Please select between ${minPurchasePoints} and ${maxPointsAllowed} points`)
       return
     }
-    setIsProcessing(true)
     try {
-      const response = await createStudentPayment({
-        schoolId: school._id,
-        paymentData: { examType, numberOfStudents: selectedStudentCount }
+      const resolvedWallet = wallet || await createOrGetWallet({ examType }).unwrap()
+      await purchasePoints({
+        walletId: resolvedWallet.walletId,
+        schoolName: school.schoolName,
+        schoolCode: school.schoolCode,
+        examType,
+        points: selectedStudentCount,
       }).unwrap()
-      if (!response.authorizationUrl) throw new Error('Payment authorization URL not found.')
-      await setSecureItem('payment-return-url', window.location.href)
-      window.location.href = response.authorizationUrl
+      toast.success(`${selectedStudentCount} point(s) given to ${school.schoolName}`)
+      onPaymentSuccess()
+      onClose()
     } catch (error) {
-      setIsProcessing(false)
-      const errorMessage = (error as { data?: { message?: string } })?.data?.message || 'Payment initiation failed. Please try again.'
+      const errorMessage = (error as { data?: { message?: string } })?.data?.message || 'Could not give points. Please try again.'
       toast.error(errorMessage)
     }
   }
@@ -264,22 +275,40 @@ export default function PaymentModal({ isOpen, onClose, onPaymentSuccess, number
         </div>
 
         <div className="p-6">
-          {maxPointsAllowed === 0 ? (
+          {neededPoints === 0 ? (
             <div className="text-center py-8">
               <svg className="w-16 h-16 mx-auto text-green-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
               <h3 className="text-lg font-medium text-gray-900 mb-2">Points Sufficient</h3>
-              <p className="text-gray-600 mb-4">You already have enough points ({examPoints}) for all your students ({examNumberOfStudents}).</p>
+              <p className="text-gray-600 mb-4">You already have enough points ({examTotalPoints}) for all your students ({examNumberOfStudents}).</p>
               <button onClick={onClose} className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors duration-200">Close</button>
+            </div>
+          ) : walletPointsAvailable < minPurchasePoints ? (
+            <div className="text-center py-8">
+              <div className="w-14 h-14 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg className="w-7 h-7 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+              </div>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">Your {examType} Wallet is Empty</h3>
+              <p className="text-gray-600 mb-4">
+                This school needs {neededPoints} point(s), but your {examType} wallet has {walletPointsAvailable} available. Add money to your wallet first.
+              </p>
+              <Link
+                href="/portal/dashboard/wallet"
+                className="inline-block px-6 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors duration-200 font-medium"
+              >
+                Go to My Wallet
+              </Link>
             </div>
           ) : (
             <>
               <div className="mb-6">
-                <h3 className="text-lg font-medium text-gray-900 mb-3">Number of Points to Purchase</h3>
-                <div className="mb-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                  <p className="text-sm text-yellow-800"><span className="font-medium">Available:</span> {maxPointsAllowed.toLocaleString()} points</p>
-                  <p className="text-xs text-yellow-700 mt-1"><span className="font-medium">Minimum purchase:</span> {minPurchasePoints} points | ({examNumberOfStudents} students - {examTotalPoints} available = {maxPointsAllowed} needed)</p>
+                <h3 className="text-lg font-medium text-gray-900 mb-3">Number of Points to Give</h3>
+                <div className="mb-3 p-3 bg-green-50 border border-green-100 rounded-lg">
+                  <p className="text-sm text-green-800"><span className="font-medium">Wallet balance:</span> {walletPointsAvailable.toLocaleString()} point(s) available</p>
+                  <p className="text-xs text-green-700 mt-1"><span className="font-medium">This school needs:</span> {neededPoints} point(s) ({examNumberOfStudents} students - {examTotalPoints} already have points)</p>
                 </div>
                 {allowCustomInput && (
                   <>
@@ -311,27 +340,26 @@ export default function PaymentModal({ isOpen, onClose, onPaymentSuccess, number
               </div>
 
               <div className="mb-6">
-                <h3 className="text-lg font-medium text-gray-900 mb-3">Payment Summary</h3>
+                <h3 className="text-lg font-medium text-gray-900 mb-3">Summary</h3>
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm"><span className="text-gray-600">Number of Points</span><span className="font-medium">{selectedStudentCount.toLocaleString()}</span></div>
-                  <div className="flex justify-between text-sm"><span className="text-gray-600">Fee per Point</span><span className="font-medium">₦{feePerStudent.toLocaleString()}</span></div>
-                  <div className="flex justify-between text-sm"><span className="text-gray-600">Points Fees</span><span className="font-medium">₦{studentFees.toLocaleString()}</span></div>
+                  <div className="flex justify-between text-sm"><span className="text-gray-600">Cost per Point</span><span className="font-medium">₦{costPerPoint.toLocaleString()}</span></div>
                   <div className="border-t border-gray-200 pt-2 mt-2">
-                    <div className="flex justify-between"><span className="font-medium text-gray-900">Total Amount</span><span className="font-bold text-lg text-green-600">₦{totalAmount.toLocaleString()}</span></div>
+                    <div className="flex justify-between"><span className="font-medium text-gray-900">Will be taken from wallet</span><span className="font-bold text-lg text-green-600">₦{totalAmount.toLocaleString()}</span></div>
                   </div>
                 </div>
               </div>
 
               <div className="mb-6">
-                <h3 className="text-lg font-medium text-gray-900 mb-3">Payment Method</h3>
+                <h3 className="text-lg font-medium text-gray-900 mb-3">Paid From</h3>
                 <div className="border border-gray-200 rounded-lg p-4">
                   <div className="flex items-center">
                     <svg className="w-8 h-8 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
                     </svg>
                     <div className="ml-3">
-                      <p className="text-sm font-medium text-gray-900">Online Payment</p>
-                      <p className="text-sm text-gray-500">Secure payment via Paystack</p>
+                      <p className="text-sm font-medium text-gray-900">{examType} Wallet</p>
+                      <p className="text-sm text-gray-500">Balance: ₦{(wallet?.currentBalance ?? 0).toLocaleString()} &middot; deducted instantly, no redirect</p>
                     </div>
                   </div>
                 </div>
@@ -344,7 +372,7 @@ export default function PaymentModal({ isOpen, onClose, onPaymentSuccess, number
                   {isProcessing ? (
                     <><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />Processing...</>
                   ) : (
-                    <><svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>Pay ₦{totalAmount.toLocaleString()}</>
+                    <><svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>Give {selectedStudentCount} Point(s)</>
                   )}
                 </button>
               </div>

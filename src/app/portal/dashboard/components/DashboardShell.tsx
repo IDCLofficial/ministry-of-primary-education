@@ -2,12 +2,13 @@
 
 import React, { useState } from 'react'
 import Link from 'next/link'
-import { IoSchoolOutline, IoReceiptOutline, IoMenu, IoClose } from 'react-icons/io5'
+import { IoSchoolOutline, IoReceiptOutline, IoWalletOutline, IoMenu, IoClose } from 'react-icons/io5'
 
-type DashboardView = 'schools' | 'transactions'
+type DashboardView = 'schools' | 'transactions' | 'wallet'
 
 const NAV_ITEMS: { key: DashboardView; label: string; href: string; icon: React.ReactNode }[] = [
   { key: 'schools', label: 'Schools', href: '/portal/dashboard', icon: <IoSchoolOutline className="w-5 h-5" /> },
+  { key: 'wallet', label: 'My Wallet', href: '/portal/dashboard/wallet', icon: <IoWalletOutline className="w-5 h-5" /> },
   { key: 'transactions', label: 'Transaction History', href: '/portal/dashboard/transactions', icon: <IoReceiptOutline className="w-5 h-5" /> },
 ]
 

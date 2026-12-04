@@ -89,4 +89,16 @@ export const endpoints = {
     ADD_SCHOOL: "/schools/aee",
     GET_AEE_TRANSACTIONS: "/student-payments/aee/my-transactions",
     VERIFY_TRANSACTION: (reference: string) => `/student-payments/verify/${reference}`,
+
+    // Wallet — AEE pre-pays into a per-exam wallet, then allocates the
+    // resulting points to schools as needed (instead of paying per student).
+    GET_MY_WALLETS: '/wallet/mine',
+    GET_MY_WALLET_TRANSACTIONS: '/wallet/mine/transactions',
+    CREATE_OR_GET_WALLET: '/wallet',
+    GET_WALLET_SUMMARY: (walletId: string) => `/wallet/${encodeURIComponent(walletId)}/summary`,
+    GET_WALLET_TRANSACTIONS: (walletId: string) => `/wallet/${encodeURIComponent(walletId)}/transactions`,
+    PURCHASE_POINTS: '/wallet/purchase-points',
+    INITIATE_WALLET_TOPUP: '/wallet-topup/initiate',
+    VERIFY_WALLET_TOPUP: (reference: string) => `/wallet-topup/verify/${encodeURIComponent(reference)}`,
+    TRANSFER_POINTS: '/schools/transfer-points',
 } as const
