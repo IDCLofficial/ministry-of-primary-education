@@ -42,7 +42,7 @@ export default function DashboardPage() {
       <Header schoolCount={schools.length} />
       
       <div className="flex-1 mt-4 sm:mt-6">
-        <div className="max-w-7xl mx-auto">
+        <div className="mx-auto">
           <DashboardShell active="schools">
           <div className="mb-6">
             <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">

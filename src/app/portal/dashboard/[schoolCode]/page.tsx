@@ -173,7 +173,7 @@ export default function DashboardPage() {
         {JSON.stringify(examsData, null, 2)}
       </pre> */}
       <div className="mt-4 sm:mt-6">
-        <div className="max-w-7xl mx-auto">
+        <div className="mx-auto">
           <div className="bg-white border border-gray-200 rounded-lg p-5">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
@@ -236,7 +236,7 @@ export default function DashboardPage() {
       />
 
       <div className="flex-1 mt-4 sm:mt-6">
-        <div className="max-w-7xl mx-auto">
+        <div className="mx-auto">
           <div className="mb-6 flex items-center justify-between">
             <h1 className="text-lg sm:text-xl font-bold text-gray-900">Examination Portals</h1>
             <Link
