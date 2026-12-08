@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 // every `next build`/`next start`, including this dev deployment, regardless
 // of what's set in Vercel's project env vars. The only reliable way to tell
 // this dev deployment apart from the real production domain is its hostname.
-const UNGATED_HOSTNAMES = ['ministry-of-primary-education-dev.vercel.app']
+const UNGATED_HOSTNAMES = ['ministry-of-primary-education-dev.vercel.app', 'education.im.gov.ng']
 
 export function middleware(request: NextRequest) {
     const isLocalDev = process.env.NODE_ENV === 'development'
