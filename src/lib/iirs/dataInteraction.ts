@@ -274,6 +274,50 @@ export async function getExamTypeLgaBreakdown(
     return (json?.data ?? json) as ExamTypeLgaBreakdownResponse;
 }
 
+export interface ExportPaymentsParams {
+    from?: string;
+    to?: string;
+    examType?: string;
+}
+
+/**
+ * Downloads the CSV export of successful payments for the given date range
+ * (and optional exam type) by triggering a browser file save.
+ */
+export async function exportPaymentsCsv(
+    token: string,
+    params: ExportPaymentsParams
+): Promise<void> {
+    const query = new URLSearchParams();
+    if (params.from) query.append('from', params.from);
+    if (params.to) query.append('to', params.to);
+    if (params.examType) query.append('examType', params.examType);
+
+    const response = await fetch(`${BASE_URL}/payments/export/csv?${query.toString()}`, {
+        method: 'GET',
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    });
+
+    if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.message || `Failed to export payments: ${response.statusText}`);
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const disposition = response.headers.get('Content-Disposition');
+    const filenameMatch = disposition?.match(/filename="(.+)"/);
+    link.download = filenameMatch?.[1] || `payments_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+}
+
 export async function login(email: string, password: string) {
     try {
         const response = await fetch(`${BASE_URL}/login`, {
