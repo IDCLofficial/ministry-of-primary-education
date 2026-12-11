@@ -135,7 +135,7 @@ export default function MetricsCards({ role }: { role: "moe" | "iirs" | "idcl" |
         </div>
 
         {/* Total Amount Processed Card */}
-        {role !== 'iirs' && <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 shadow-lg border border-green-200 hover:shadow-xl transition-all duration-300 group">
+        <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 shadow-lg border border-green-200 hover:shadow-xl transition-all duration-300 group">
           <div className="flex flex-col space-y-3">
             <div className="flex items-center justify-between">
               <div className="p-3 bg-green-500 rounded-lg shadow-md group-hover:scale-110 transition-transform duration-300">
@@ -146,10 +146,10 @@ export default function MetricsCards({ role }: { role: "moe" | "iirs" | "idcl" |
             <p className="text-2xl lg:text-3xl font-bold text-green-900 break-words">₦{data?.totalAmountProcessedByTsa?.toLocaleString() || 0}</p>
             <div className="flex items-center justify-between space-x-2 pt-1">
               <span className="text-xs font-medium text-green-600 bg-green-200 px-2 py-1 rounded-full">{getPeriodLabel()}</span>
-              <p className="text-sm text-blue-600 flex items-center">Total Payout Today: <FaNairaSign className='text-sm' />{data?.totalLatestPayout?.toLocaleString() || 0}</p>
+              {role === 'idcl' && <p className="text-sm text-blue-600 flex items-center">Total Payout Today: <FaNairaSign className='text-sm' />{data?.totalLatestPayout?.toLocaleString() || 0}</p>}
             </div>
           </div>
-        </div>}
+        </div>
 
         {/* TSA Earnings Card */}
         <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 shadow-lg border border-purple-200 hover:shadow-xl transition-all duration-300 group">
@@ -169,7 +169,7 @@ export default function MetricsCards({ role }: { role: "moe" | "iirs" | "idcl" |
         </div>
 
         {/* IDCL Earnings Card */}
-        {role !== 'iirs' && <div className="bg-gradient-to-br from-amber-50 to-amber-100 rounded-xl p-6 shadow-lg border border-amber-200 hover:shadow-xl transition-all duration-300 group">
+        <div className="bg-gradient-to-br from-amber-50 to-amber-100 rounded-xl p-6 shadow-lg border border-amber-200 hover:shadow-xl transition-all duration-300 group">
           <div className="flex flex-col space-y-3">
             <div className="flex items-center justify-between">
               <div className="p-3 bg-amber-500 rounded-lg shadow-md group-hover:scale-110 transition-transform duration-300">
@@ -180,13 +180,13 @@ export default function MetricsCards({ role }: { role: "moe" | "iirs" | "idcl" |
             <p className="text-2xl lg:text-3xl font-bold text-amber-900 break-words">₦{data?.totalIdclEarnings?.toLocaleString() || 0}</p>
             <div className="flex items-center justify-between space-x-2 pt-1">
               <span className="text-xs font-medium text-amber-600 bg-amber-200 px-2 py-1 rounded-full">{getPeriodLabel()}</span>
-              <p className="text-sm text-blue-600 flex items-center">IDCL Payout Today: <FaNairaSign className='text-sm' />{data?.totalLatestIdclPayout?.toLocaleString() || 0}</p>
+              {role === 'idcl' && <p className="text-sm text-blue-600 flex items-center">IDCL Payout Today: <FaNairaSign className='text-sm' />{data?.totalLatestIdclPayout?.toLocaleString() || 0}</p>}
             </div>
           </div>
-        </div>}
+        </div>
 
         {/* Paystack Charges Card */}
-        {role !== 'iirs' && <div className="bg-gradient-to-br from-rose-50 to-rose-100 rounded-xl p-6 shadow-lg border border-rose-200 hover:shadow-xl transition-all duration-300 group">
+        <div className="bg-gradient-to-br from-rose-50 to-rose-100 rounded-xl p-6 shadow-lg border border-rose-200 hover:shadow-xl transition-all duration-300 group">
           <div className="flex flex-col space-y-3">
             <div className="flex items-center justify-between">
               <div className="p-3 bg-rose-500 rounded-lg shadow-md group-hover:scale-110 transition-transform duration-300">
@@ -199,7 +199,7 @@ export default function MetricsCards({ role }: { role: "moe" | "iirs" | "idcl" |
               <span className="text-xs font-medium text-rose-600 bg-rose-200 px-2 py-1 rounded-full">{getPeriodLabel()}</span>
             </div>
           </div>
-        </div>}
+        </div>
 
       </div>
 

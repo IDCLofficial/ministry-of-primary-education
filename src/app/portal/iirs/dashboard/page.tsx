@@ -1,13 +1,17 @@
 "use client"
 
+import { useState } from 'react';
+import { IoDownloadOutline } from 'react-icons/io5';
 import InvoiceTable from './components/InvoiceTable';
 import MetricsCards from './components/MetricsCards';
 import DownloadReportButton from './components/DownloadReportButton';
+import ExportPaymentsModal from './components/ExportPaymentsModal';
 import { useAuth } from '../providers/AuthProvider';
 
 export default function Dashboard() {
     const { isLoading, role } = useAuth();
-    
+    const [showExportModal, setShowExportModal] = useState(false);
+
     if (isLoading) {
         return (
             <div className="flex items-center justify-center min-h-screen">
@@ -35,6 +39,19 @@ export default function Dashboard() {
 
                 {/* Metrics Cards */}
                 <MetricsCards role={role} />
+
+                {/* Export Payments */}
+                <div className="flex justify-end mb-6">
+                    <button
+                        onClick={() => setShowExportModal(true)}
+                        className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors shadow-sm cursor-pointer text-sm font-medium"
+                    >
+                        <IoDownloadOutline size={18} />
+                        Export Payments
+                    </button>
+                </div>
+
+                <ExportPaymentsModal isOpen={showExportModal} onClose={() => setShowExportModal(false)} />
 
                 {/* Main Content Grid */}
                 <div className="grid grid-cols-1 gap-6">
