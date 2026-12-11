@@ -106,14 +106,16 @@ export default function MetricsCards({ role }: { role: "moe" | "iirs" | "idcl" |
       {/* Header with Period Filter */}
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-xl font-semibold text-gray-900">Overview</h2>
-        <button
-          onClick={() => setShowBreakDown(true)}
-          className='text-base py-2 px-3 bg-green-500 rounded-xl text-white font-normal
-          cursor-pointer shadow-lg shadow-green-200 hover:shadow-green-300
-          flex items-center gap-2 transition-all'
-        >
-          See Breakdown
-        </button>
+        {role === 'idcl' && (
+          <button
+            onClick={() => setShowBreakDown(true)}
+            className='text-base py-2 px-3 bg-green-500 rounded-xl text-white font-normal
+            cursor-pointer shadow-lg shadow-green-200 hover:shadow-green-300
+            flex items-center gap-2 transition-all'
+          >
+            See Breakdown
+          </button>
+        )}
       </div>
 
       {/* Metrics Cards Grid */}
@@ -203,7 +205,9 @@ export default function MetricsCards({ role }: { role: "moe" | "iirs" | "idcl" |
 
       </div>
 
-      <BreakDown isOpen={showBreakDown} onClose={() => setShowBreakDown(false)} />
+      {role === 'idcl' && (
+        <BreakDown isOpen={showBreakDown} onClose={() => setShowBreakDown(false)} />
+      )}
     </div>
   );
 }
