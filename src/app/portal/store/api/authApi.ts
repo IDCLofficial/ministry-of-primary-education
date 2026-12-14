@@ -101,7 +101,6 @@ interface InitialSchoolApplicationRequest {
   principal: string
   email: string
   phone: number
-  numberOfStudents: number
 }
 
 // Exam-specific application (with exam type)
@@ -112,7 +111,6 @@ interface ExamApplicationRequest {
   principal: string
   email: string
   phone: number
-  numberOfStudents: number
 }
 
 interface SchoolApplicationResponse {

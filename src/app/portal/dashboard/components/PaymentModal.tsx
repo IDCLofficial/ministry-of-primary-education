@@ -166,11 +166,7 @@ export default function PaymentModal({ isOpen, onClose, onPaymentSuccess, number
   const walletPointsAvailable = wallet?.pointsAvailable ?? 0
   const costPerPoint = wallet?.costPerPoint || feePerStudent
 
-  const currentExamData = school?.exams?.find(e => e.name === examType);
-  const examTotalPoints = currentExamData?.totalPoints || 0;
-  const examNumberOfStudents = currentExamData?.numberOfStudents || 0;
-  const neededPoints = examNumberOfStudents > 0 ? Math.max(0, examNumberOfStudents - examTotalPoints) : 0;
-  const maxPointsAllowed = Math.min(neededPoints, walletPointsAvailable);
+  const maxPointsAllowed = walletPointsAvailable;
 
   const minPurchasePoints = 1
   const studentFees = selectedStudentCount * costPerPoint
@@ -275,16 +271,7 @@ export default function PaymentModal({ isOpen, onClose, onPaymentSuccess, number
         </div>
 
         <div className="p-6">
-          {neededPoints === 0 ? (
-            <div className="text-center py-8">
-              <svg className="w-16 h-16 mx-auto text-green-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">Points Sufficient</h3>
-              <p className="text-gray-600 mb-4">You already have enough points ({examTotalPoints}) for all your students ({examNumberOfStudents}).</p>
-              <button onClick={onClose} className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors duration-200">Close</button>
-            </div>
-          ) : walletPointsAvailable < minPurchasePoints ? (
+          {walletPointsAvailable < minPurchasePoints ? (
             <div className="text-center py-8">
               <div className="w-14 h-14 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-4">
                 <svg className="w-7 h-7 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -293,7 +280,7 @@ export default function PaymentModal({ isOpen, onClose, onPaymentSuccess, number
               </div>
               <h3 className="text-lg font-medium text-gray-900 mb-2">Your {examType} Wallet is Empty</h3>
               <p className="text-gray-600 mb-4">
-                This school needs {neededPoints} point(s), but your {examType} wallet has {walletPointsAvailable} available. Add money to your wallet first.
+                Your {examType} wallet has {walletPointsAvailable} point(s) available. Add money to your wallet first.
               </p>
               <Link
                 href="/portal/dashboard/wallet"
@@ -308,7 +295,6 @@ export default function PaymentModal({ isOpen, onClose, onPaymentSuccess, number
                 <h3 className="text-lg font-medium text-gray-900 mb-3">Number of Points to Give</h3>
                 <div className="mb-3 p-3 bg-green-50 border border-green-100 rounded-lg">
                   <p className="text-sm text-green-800"><span className="font-medium">Wallet balance:</span> {walletPointsAvailable.toLocaleString()} point(s) available</p>
-                  <p className="text-xs text-green-700 mt-1"><span className="font-medium">This school needs:</span> {neededPoints} point(s) ({examNumberOfStudents} students - {examTotalPoints} already have points)</p>
                 </div>
                 {allowCustomInput && (
                   <>
