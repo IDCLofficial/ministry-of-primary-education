@@ -31,15 +31,21 @@ interface WalletCardProps {
   wallet?: WalletSummary
   onAddMoney: () => void
   onHistory: () => void
+  topupsEnabled?: boolean
 }
 
-export default function WalletCard({ examType, wallet, onAddMoney, onHistory }: WalletCardProps) {
+export default function WalletCard({ examType, wallet, onAddMoney, onHistory, topupsEnabled = true }: WalletCardProps) {
   return (
     <div className="bg-white border border-gray-200 rounded-xl p-5">
       <div className="flex items-center justify-between mb-4">
         <span className="px-2.5 py-1 rounded-full bg-green-50 text-green-800 text-xs font-semibold">{examType}</span>
         <div className="flex items-center gap-1.5">
-          <IconButton icon={<IoAdd className="w-4 h-4" />} label="Add Money" onClick={onAddMoney} />
+          <IconButton
+            icon={<IoAdd className="w-4 h-4" />}
+            label={topupsEnabled ? 'Add Money' : 'Top-ups are temporarily disabled'}
+            onClick={onAddMoney}
+            disabled={!topupsEnabled}
+          />
           <IconButton icon={<IoTimeOutline className="w-4 h-4" />} label="History" onClick={onHistory} disabled={!wallet} />
         </div>
       </div>

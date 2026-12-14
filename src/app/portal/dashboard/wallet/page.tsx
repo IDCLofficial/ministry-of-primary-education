@@ -15,6 +15,8 @@ import TransferPointsModal from './components/TransferPointsModal'
 
 const EXAM_TYPES = Object.values(ExamTypeEnum)
 
+const WALLET_TOPUPS_ENABLED = process.env.NEXT_PUBLIC_WALLET_TOPUPS_ENABLED !== 'false'
+
 // The per-exam cost-per-point, mirrored from the backend's EXAM_PAYMENT_CONFIG,
 // used only to show an estimate before a wallet exists yet (once it exists,
 // the wallet summary itself carries the real costPerPoint).
@@ -75,6 +77,12 @@ export default function WalletPage() {
               </button>
             </div>
 
+            {!WALLET_TOPUPS_ENABLED && (
+              <div className="bg-amber-50 border border-amber-200 rounded-xl px-5 py-3 mb-6 text-sm text-amber-800">
+                Wallet top-ups are temporarily disabled. You can still transfer or return points between schools.
+              </div>
+            )}
+
             {isLoading ? (
               <div className="flex items-center justify-center py-20">
                 <div className="w-8 h-8 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
@@ -90,6 +98,7 @@ export default function WalletPage() {
                       key={examType}
                       examType={examType}
                       wallet={wallet}
+                      topupsEnabled={WALLET_TOPUPS_ENABLED}
                       onAddMoney={() => setModal({ kind: 'topup', examType, costPerPoint })}
                       onHistory={() => wallet && router.push(`/portal/dashboard/wallet/${encodeURIComponent(wallet.walletId)}`)}
                     />
