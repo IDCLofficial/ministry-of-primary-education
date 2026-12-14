@@ -4,9 +4,6 @@ import { IoAdd, IoTimeOutline } from 'react-icons/io5'
 import { ExamTypeEnum } from '@/app/portal/store/api/authApi'
 import { WalletSummary } from '@/app/portal/store/api/walletApi'
 
-const formatNaira = (n: number) =>
-  new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n || 0)
-
 interface IconButtonProps {
   icon: React.ReactNode
   label: string
@@ -47,15 +44,11 @@ export default function WalletCard({ examType, wallet, onAddMoney, onHistory }: 
         </div>
       </div>
 
-      <p className="text-[11px] text-gray-400 mb-1">Wallet Balance</p>
-      <p className="text-2xl font-bold tabular-nums text-gray-900 mb-3">{formatNaira(wallet?.currentBalance || 0)}</p>
+      <p className="text-[11px] text-gray-400 mb-1">Points Available</p>
+      <p className="text-2xl font-bold tabular-nums text-gray-900 mb-3">{wallet?.pointsAvailable ?? 0}</p>
 
       {wallet ? (
         <div className="flex items-center gap-4 text-sm">
-          <span className="text-gray-500">
-            <span className="font-semibold text-gray-900">{wallet.pointsAvailable}</span> points available
-          </span>
-          <span className="text-gray-300">&middot;</span>
           <span className="text-gray-500">
             <span className="font-semibold text-gray-900">{wallet.totalPointsAllocated}</span> points given out
           </span>

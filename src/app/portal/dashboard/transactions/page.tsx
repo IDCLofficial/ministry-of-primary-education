@@ -158,6 +158,12 @@ export default function TransactionHistoryPage() {
                     <tbody>
                       {transactions.map(tx => {
                         const isCredit = tx.type === 'credit'
+                        const isReturn = isCredit && tx.source === 'reversal'
+                        const description = isReturn
+                          ? `Points returned from ${tx.schoolName || 'a school'}`
+                          : isCredit
+                          ? 'Money paid into wallet'
+                          : `Points given to ${tx.schoolName || 'a school'}`
                         return (
                           <tr key={tx._id} className="border-b border-gray-100 last:border-0 hover:bg-gray-50">
                             <td className="py-3 pr-4 text-gray-500 whitespace-nowrap">{formatDate(tx.createdAt)}</td>
@@ -165,9 +171,9 @@ export default function TransactionHistoryPage() {
                               <span className="px-2 py-1 text-xs font-medium bg-blue-50 text-blue-700 rounded">{tx.examType}</span>
                             </td>
                             <td className="py-3 pr-4 text-gray-900 font-medium">
-                              {isCredit ? 'Money paid into wallet' : `Points given to ${tx.schoolName || 'a school'}`}
+                              {description}
                             </td>
-                            <td className="py-3 pr-4 text-right text-gray-700">{isCredit ? '-' : tx.points}</td>
+                            <td className="py-3 pr-4 text-right text-gray-700">{isCredit && !isReturn ? '-' : tx.points}</td>
                             <td className={`py-3 pr-4 text-right font-medium ${isCredit ? 'text-green-700' : 'text-gray-700'}`}>
                               {isCredit ? '+' : '-'}{formatNaira(tx.amount)}
                             </td>
