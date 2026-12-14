@@ -14,7 +14,6 @@ interface OnboardingCompletionSummaryProps {
   totalStudents: number
   examType: ExamTypeEnum
   usedPoints: number
-  examNumberOfStudents: number
   pointCost: number
   isFetchingProfile?: boolean
 }

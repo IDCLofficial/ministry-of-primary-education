@@ -27,7 +27,6 @@ export default function ExamApplicationForm({ exam, onApplicationSubmit }: ExamA
     skip: !selectedSchool?.schoolCode
   });
 
-  const [numberOfStudents, setNumberOfStudents] = useState('')
   const [principalName, setPrincipalName] = useState('')
   const [principalNameError, setPrincipalNameError] = useState('')
   const [phoneNumber, setPhoneNumber] = useState('')
@@ -137,11 +136,6 @@ export default function ExamApplicationForm({ exam, onApplicationSubmit }: ExamA
       return
     }
 
-    if (!numberOfStudents || parseInt(numberOfStudents) < 1) {
-      toast.error('Please enter a valid number of students')
-      return
-    }
-
     setPrincipalNameError('')
     setPhoneNumberError('')
 
@@ -171,8 +165,7 @@ export default function ExamApplicationForm({ exam, onApplicationSubmit }: ExamA
         address: address.trim(),
         principal: principalName.trim(),
         email: aeeProfile.email,
-        phone: parseInt(phoneDigits),
-        numberOfStudents: parseInt(numberOfStudents)
+        phone: parseInt(phoneDigits)
       }
 
       await submitApplication(applicationData).unwrap()
@@ -248,7 +241,7 @@ export default function ExamApplicationForm({ exam, onApplicationSubmit }: ExamA
                 <div>
                   <p className="text-sm text-blue-800 font-medium mb-1">Application Information</p>
                   <p className="text-xs text-blue-700">
-                    Enter the number of students you wish to register for {exam.shortName}. Once submitted, your application will be reviewed and you&apos;ll be notified of the status.
+                    Submit your application to register for {exam.shortName}. Once submitted, your application will be reviewed and you&apos;ll be notified of the status.
                   </p>
                 </div>
               </div>
@@ -371,72 +364,27 @@ export default function ExamApplicationForm({ exam, onApplicationSubmit }: ExamA
               <p className="text-xs text-gray-500 mt-1">Provide the complete physical address of your school</p>
             </div>
 
-            <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-700">
-                Number of Students <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                  </svg>
-                </div>
-                <input
-                  type="number"
-                  min="1"
-                  disabled={isSubmitting}
-                  onWheel={(e)=> e.preventDefault()}
-                  value={numberOfStudents}
-                  onChange={(e) => setNumberOfStudents(e.target.value)}
-                  placeholder="Enter number of students"
-                  className="w-full pl-12 pr-4 py-3.5 text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
-                  required
-                />
-              </div>
-              <p className="text-xs text-gray-500 mt-1">Enter the total number of students participating in this examination</p>
-            </div>
-
-            {/* Warning Disclaimer */}
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mt-4">
-              <div className="flex gap-3">
-                <svg className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                </svg>
-                <div>
-                  <p className="text-sm text-red-800 font-semibold mb-1">⚠️ Important Notice</p>
-                  <p className="text-xs text-red-700">
-                    <strong>The number of students cannot be changed or updated after your application is approved.</strong> Please ensure the count is accurate before submitting. Once approved, this number becomes final and any modifications will require a new application process.
-                  </p>
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Summary Card */}
-          {numberOfStudents && parseInt(numberOfStudents) > 0 && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
-              <h4 className="text-sm font-semibold text-green-900 mb-3 flex items-center gap-2">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                Application Summary
-              </h4>
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-green-700">Examination:</span>
-                  <span className="text-sm font-semibold text-green-900">{exam.shortName}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-green-700">School:</span>
-                  <span className="text-sm font-semibold text-green-900 capitalize">{selectedSchool?.schoolName.toLowerCase()}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-green-700">Total Students:</span>
-                  <span className="text-lg font-bold text-green-900">{numberOfStudents}</span>
-                </div>
+          <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+            <h4 className="text-sm font-semibold text-green-900 mb-3 flex items-center gap-2">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Application Summary
+            </h4>
+            <div className="space-y-2">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-green-700">Examination:</span>
+                <span className="text-sm font-semibold text-green-900">{exam.shortName}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-green-700">School:</span>
+                <span className="text-sm font-semibold text-green-900 capitalize">{selectedSchool?.schoolName.toLowerCase()}</span>
               </div>
             </div>
-          )}
+          </div>
 
           {/* Terms & Conditions Agreement */}
           <div className="mb-6">
@@ -467,7 +415,7 @@ export default function ExamApplicationForm({ exam, onApplicationSubmit }: ExamA
                 {' '}for exam application submission <span className="text-red-500">*</span>
               </label>
             </div>
-            {!agreedToTerms && numberOfStudents && (
+            {!agreedToTerms && (
               <p className="text-xs text-gray-500 mt-2 flex items-center gap-1">
                 <svg className="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
@@ -479,7 +427,7 @@ export default function ExamApplicationForm({ exam, onApplicationSubmit }: ExamA
 
           <button
             type="submit"
-            disabled={(isSubmitting || !numberOfStudents || parseInt(numberOfStudents) < 1 || !agreedToTerms) || isSuccess}
+            disabled={(isSubmitting || !agreedToTerms) || isSuccess}
             className="w-full bg-green-600 text-white py-4 px-6 rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-all duration-200 font-semibold text-base disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] shadow-lg hover:shadow-xl flex items-center justify-center gap-2 cursor-pointer"
           >
             {isSubmitting ? (

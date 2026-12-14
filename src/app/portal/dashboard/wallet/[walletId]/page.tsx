@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { IoArrowBack } from 'react-icons/io5'
+import { IoChevronForward } from 'react-icons/io5'
 import Header from '../../components/Header'
 import DashboardShell from '../../components/DashboardShell'
 import Pagination from '../../components/Pagination'
@@ -57,13 +57,19 @@ export default function WalletDetailPage() {
       <div className="flex-1 mt-4 sm:mt-6">
         <div className="mx-auto">
           <DashboardShell active="wallet">
-            <Link
-              href="/portal/dashboard/wallet"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-700 mb-4 cursor-pointer"
-            >
-              <IoArrowBack className="w-4 h-4" />
-              Back to My Wallet
-            </Link>
+            <nav className="flex items-center flex-wrap gap-x-1 gap-y-1 text-xs sm:text-sm font-medium text-gray-500 mb-4">
+              <Link href="/portal/dashboard" className="hover:text-gray-700 cursor-pointer">
+                Schools
+              </Link>
+              <IoChevronForward className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+              <Link href="/portal/dashboard/wallet" className="hover:text-gray-700 cursor-pointer">
+                My Wallet
+              </Link>
+              <IoChevronForward className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+              <span className="text-gray-900">
+                {summary?.examType ? `${summary.examType} Wallet` : 'Wallet'}
+              </span>
+            </nav>
 
             {isLoadingSummary ? (
               <div className="flex items-center justify-center py-20">

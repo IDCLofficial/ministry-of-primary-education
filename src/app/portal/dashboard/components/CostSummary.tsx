@@ -9,7 +9,6 @@ interface CostSummaryProps {
   examPoints: number
   examTotalPoints: number
   pointCost: number
-  examNumberOfStudents: number
   onPurchaseMorePoints: () => void
   isFetchingProfile?: boolean
   isFlagged?: boolean
@@ -19,7 +18,6 @@ export default function CostSummary({
   examPoints,
   examTotalPoints,
   pointCost,
-  examNumberOfStudents,
   onPurchaseMorePoints,
   isFetchingProfile = false,
   isFlagged = false
@@ -37,8 +35,6 @@ export default function CostSummary({
   const examAvailablePoints = examPoints
   const examUsedPoints = examTotalPoints - examPoints
   const amountPaid = examTotalPoints * pointCost
-
-  const needsMorePoints = examTotalPoints < examNumberOfStudents
 
   return (
     <div className="bg-white rounded-xl shadow-lg shadow-black/2 border border-black/10 p-6 relative">
@@ -82,7 +78,7 @@ export default function CostSummary({
         </div>}
 
         {/* Purchase More Points Button */}
-        {needsMorePoints && <div className="grid grid-cols-1 gap-2">
+        <div className="grid grid-cols-1 gap-2">
           <button
             onClick={() => {
               if (isAdminProfileFetching) return;
@@ -96,7 +92,7 @@ export default function CostSummary({
             </svg>
             Purchase More Points
           </button>
-        </div>}
+        </div>
       </div>
     </div >
   )

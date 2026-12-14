@@ -205,7 +205,6 @@ export default function ExamPage() {
 
   // Use exam-specific points from school profile
   const examPoints = currentExamData?.availablePoints || 0
-  const examNumberOfStudents = currentExamData?.numberOfStudents || 0
 
   const handleRefresh = useCallback(async () => {
     await refetchStudents()
@@ -663,7 +662,6 @@ export default function ExamPage() {
                   pointCost={EXAM_TYPES.find((e) => e.id === examId)?.fee || 0}
                   examPoints={currentExamData?.availablePoints || 0}
                   examTotalPoints={currentExamData?.totalPoints || 0}
-                  examNumberOfStudents={examNumberOfStudents}
                   onPurchaseMorePoints={handlePurchasePoints}
                   isFetchingProfile={isFetching}
                   isFlagged={isAccountFlagged}
@@ -674,7 +672,6 @@ export default function ExamPage() {
                     totalStudents={studentsData?.totalItems || 0}
                     examType={examName}
                     usedPoints={studentsData?.totalItems || 0}
-                    examNumberOfStudents={examNumberOfStudents}
                     pointCost={EXAM_TYPES.find((e) => e.id === examId)?.fee || 0}
                     isFetchingProfile={isFetchingSchool}
                   />
