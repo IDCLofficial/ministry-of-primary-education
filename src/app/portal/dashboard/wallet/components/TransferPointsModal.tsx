@@ -11,12 +11,15 @@ interface TransferPointsModalProps {
   onClose: () => void
   lga: string
   defaultExamType?: ExamTypeEnum
+  /** When set, the "from" school is fixed to this school (e.g. opened from that school's exam page) and can't be changed. The exam dropdown is locked to `defaultExamType` too, since that's the exam whose points are being moved. */
+  lockedFromSchool?: PickedSchool
+  onTransferred?: () => void
 }
 
 const EXAM_TYPES = Object.values(ExamTypeEnum)
 
-export default function TransferPointsModal({ isOpen, onClose, lga, defaultExamType }: TransferPointsModalProps) {
-  const [fromSchool, setFromSchool] = useState<PickedSchool | null>(null)
+export default function TransferPointsModal({ isOpen, onClose, lga, defaultExamType, lockedFromSchool, onTransferred }: TransferPointsModalProps) {
+  const [fromSchool, setFromSchool] = useState<PickedSchool | null>(lockedFromSchool || null)
   const [toSchool, setToSchool] = useState<PickedSchool | null>(null)
   const [examName, setExamName] = useState<ExamTypeEnum>(defaultExamType || EXAM_TYPES[0])
   const [points, setPoints] = useState('')
@@ -30,12 +33,12 @@ export default function TransferPointsModal({ isOpen, onClose, lga, defaultExamT
 
   useEffect(() => {
     if (isOpen) {
-      setFromSchool(null)
+      setFromSchool(lockedFromSchool || null)
       setToSchool(null)
       setExamName(defaultExamType || EXAM_TYPES[0])
       setPoints('')
     }
-  }, [isOpen, defaultExamType])
+  }, [isOpen, defaultExamType, lockedFromSchool])
 
   if (!isOpen) return null
 
@@ -68,6 +71,7 @@ export default function TransferPointsModal({ isOpen, onClose, lga, defaultExamT
 
       if (result.success) {
         toast.success(result.message)
+        onTransferred?.()
         onClose()
       } else {
         toast.error(result.message)
@@ -106,7 +110,8 @@ export default function TransferPointsModal({ isOpen, onClose, lga, defaultExamT
             <select
               value={examName}
               onChange={(e) => setExamName(e.target.value as ExamTypeEnum)}
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              disabled={!!lockedFromSchool}
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed"
             >
               {EXAM_TYPES.map((v) => (
                 <option key={v} value={v}>{v}</option>
@@ -114,7 +119,17 @@ export default function TransferPointsModal({ isOpen, onClose, lga, defaultExamT
             </select>
           </div>
 
-          <SchoolPicker lga={lga} label="Take points from" value={fromSchool} onChange={setFromSchool} excludeSchoolId={toSchool?._id} />
+          {lockedFromSchool ? (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Take points from</label>
+              <div className="px-4 py-2.5 border border-gray-200 bg-gray-50 rounded-lg">
+                <p className="text-sm font-medium text-gray-900 truncate">{lockedFromSchool.schoolName}</p>
+                <p className="text-xs text-gray-500">{lockedFromSchool.schoolCode}</p>
+              </div>
+            </div>
+          ) : (
+            <SchoolPicker lga={lga} label="Take points from" value={fromSchool} onChange={setFromSchool} excludeSchoolId={toSchool?._id} />
+          )}
           <SchoolPicker lga={lga} label="Give points to" value={toSchool} onChange={setToSchool} excludeSchoolId={fromSchool?._id} />
 
           <div>

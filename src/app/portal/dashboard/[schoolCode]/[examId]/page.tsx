@@ -18,6 +18,8 @@ import OnboardingCompletionSummary from '../../components/OnboardingCompletionSu
 import PaymentModal from '../../components/PaymentModal'
 import PaymentStatusModal from '../../components/PaymentStatusModal'
 import ReconciliationModal from '../../components/ReconciliationModal'
+import ReturnPointsModal from '../../components/ReturnPointsModal'
+import TransferPointsModal from '../../wallet/components/TransferPointsModal'
 import FlaggedAccountAlert from '../../components/FlaggedAccountAlert'
 import { useDebounce } from '@/app/portal/utils/hooks/useDebounce'
 import Link from 'next/link'
@@ -159,6 +161,8 @@ export default function ExamPage() {
   const [showPaymentModal, setShowPaymentModal] = useState(false)
   const [paymentStatus, setPaymentStatus] = useState<'success' | 'failed' | null>(null)
   const [showReconciliationModal, setShowReconciliationModal] = useState(false)
+  const [showReturnPointsModal, setShowReturnPointsModal] = useState(false)
+  const [showTransferModal, setShowTransferModal] = useState(false)
 
   // Check if account is flagged
   const isAccountFlagged = currentExamData?.isFlagged || false
@@ -663,6 +667,8 @@ export default function ExamPage() {
                   examPoints={currentExamData?.availablePoints || 0}
                   examTotalPoints={currentExamData?.totalPoints || 0}
                   onPurchaseMorePoints={handlePurchasePoints}
+                  onReturnPoints={() => setShowReturnPointsModal(true)}
+                  onTransferPoints={() => setShowTransferModal(true)}
                   isFetchingProfile={isFetching}
                   isFlagged={isAccountFlagged}
                 />
@@ -724,6 +730,25 @@ export default function ExamPage() {
         examType={getExamType(examId)}
         numberOfStudents={currentExamData?.numberOfStudents || 0}
         schoolId={school?._id || ''}
+      />
+
+      <ReturnPointsModal
+        isOpen={showReturnPointsModal}
+        onClose={() => setShowReturnPointsModal(false)}
+        onReturned={refetch}
+        schoolCode={school?.schoolCode || ''}
+        schoolName={school?.schoolName || ''}
+        examType={getExamType(examId)}
+        availablePoints={currentExamData?.availablePoints || 0}
+      />
+
+      <TransferPointsModal
+        isOpen={showTransferModal}
+        onClose={() => setShowTransferModal(false)}
+        onTransferred={refetch}
+        lga={school?.lga || ''}
+        defaultExamType={getExamType(examId)}
+        lockedFromSchool={school ? { _id: school._id, schoolName: school.schoolName, schoolCode: school.schoolCode } : undefined}
       />
     </div>
   )

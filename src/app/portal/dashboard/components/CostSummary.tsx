@@ -10,6 +10,8 @@ interface CostSummaryProps {
   examTotalPoints: number
   pointCost: number
   onPurchaseMorePoints: () => void
+  onReturnPoints?: () => void
+  onTransferPoints?: () => void
   isFetchingProfile?: boolean
   isFlagged?: boolean
 }
@@ -19,6 +21,8 @@ export default function CostSummary({
   examTotalPoints,
   pointCost,
   onPurchaseMorePoints,
+  onReturnPoints,
+  onTransferPoints,
   isFetchingProfile = false,
   isFlagged = false
 }: CostSummaryProps) {
@@ -93,6 +97,44 @@ export default function CostSummary({
             Purchase More Points
           </button>
         </div>
+
+        {/* Return Unused Points to Wallet */}
+        {onReturnPoints && examAvailablePoints > 0 && (
+          <div className="grid grid-cols-1 gap-2">
+            <button
+              onClick={() => {
+                if (isAdminProfileFetching) return;
+                onReturnPoints()
+              }}
+              disabled={isAdminProfileFetching}
+              className="w-full inline-flex active:scale-95 disabled:opacity-50 cursor-pointer items-center justify-center px-6 py-2.5 border border-orange-200 text-sm font-medium rounded-lg text-orange-700 bg-orange-50 hover:bg-orange-100 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 transition-all duration-200"
+            >
+              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 17l-5-5m0 0l5-5m-5 5h12" />
+              </svg>
+              Return Points to Wallet
+            </button>
+          </div>
+        )}
+
+        {/* Transfer Points to Another School */}
+        {onTransferPoints && examAvailablePoints > 0 && (
+          <div className="grid grid-cols-1 gap-2">
+            <button
+              onClick={() => {
+                if (isAdminProfileFetching) return;
+                onTransferPoints()
+              }}
+              disabled={isAdminProfileFetching}
+              className="w-full inline-flex active:scale-95 disabled:opacity-50 cursor-pointer items-center justify-center px-6 py-2.5 border border-blue-200 text-sm font-medium rounded-lg text-blue-700 bg-blue-50 hover:bg-blue-100 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all duration-200"
+            >
+              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+              </svg>
+              Transfer Points to Another School
+            </button>
+          </div>
+        )}
       </div>
     </div >
   )
