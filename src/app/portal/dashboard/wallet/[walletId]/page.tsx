@@ -87,9 +87,8 @@ export default function WalletDetailPage() {
                 </div>
 
                 {/* ── Overview cards ── */}
-                <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
                   <StatCard label="Total Money In" value={formatNaira(summary.totalPaidIn)} />
-                  <StatCard label="Wallet Balance" value={formatNaira(summary.currentBalance)} highlight />
                   <StatCard label="Total Points Purchased" value={String(summary.totalPointsEverFunded)} />
                   <StatCard label="Available Points" value={String(summary.pointsAvailable)} highlight />
                   <StatCard label="Total Points Used" value={String(summary.totalPointsAllocated)} />
@@ -121,13 +120,19 @@ export default function WalletDetailPage() {
                         <tbody>
                           {transactions.map((tx) => {
                             const isCredit = tx.type === 'credit'
+                            const isReturn = isCredit && tx.source === 'reversal'
+                            const description = isReturn
+                              ? `Points returned from ${tx.schoolName || 'a school'}`
+                              : isCredit
+                              ? 'Money paid into wallet'
+                              : `Points given to ${tx.schoolName || 'a school'}`
                             return (
                               <tr key={tx._id} className="border-b border-gray-100 last:border-0 hover:bg-gray-50">
                                 <td className="py-3 pr-4 text-gray-500 whitespace-nowrap">{formatDate(tx.createdAt)}</td>
                                 <td className="py-3 pr-4 text-gray-900 font-medium">
-                                  {isCredit ? 'Money paid into wallet' : `Points given to ${tx.schoolName || 'a school'}`}
+                                  {description}
                                 </td>
-                                <td className="py-3 pr-4 text-right text-gray-700">{isCredit ? '-' : tx.points}</td>
+                                <td className="py-3 pr-4 text-right text-gray-700">{isCredit && !isReturn ? '-' : tx.points}</td>
                                 <td className={`py-3 pr-4 text-right font-medium ${isCredit ? 'text-green-700' : 'text-gray-700'}`}>
                                   {isCredit ? '+' : '-'}{formatNaira(tx.amount)}
                                 </td>

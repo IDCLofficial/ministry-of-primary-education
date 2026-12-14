@@ -98,6 +98,7 @@ export const endpoints = {
     GET_WALLET_SUMMARY: (walletId: string) => `/wallet/${encodeURIComponent(walletId)}/summary`,
     GET_WALLET_TRANSACTIONS: (walletId: string) => `/wallet/${encodeURIComponent(walletId)}/transactions`,
     PURCHASE_POINTS: '/wallet/purchase-points',
+    RETURN_POINTS: '/wallet/return-points',
     INITIATE_WALLET_TOPUP: '/wallet-topup/initiate',
     VERIFY_WALLET_TOPUP: (reference: string) => `/wallet-topup/verify/${encodeURIComponent(reference)}`,
     TRANSFER_POINTS: '/schools/transfer-points',

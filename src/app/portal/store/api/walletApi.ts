@@ -66,6 +66,26 @@ export interface PurchasePointsResponse {
   completedAt: string
 }
 
+export interface ReturnPointsRequest {
+  schoolCode: string
+  examType: ExamTypeEnum
+  points: number
+}
+
+export interface ReturnPointsResponse {
+  reference: string
+  walletId: string
+  points: number
+  schoolName: string
+  schoolCode: string
+  examType: string
+  totalAmount: number
+  balanceBefore: number
+  balanceAfter: number
+  status: string
+  completedAt: string
+}
+
 export interface InitiateTopupRequest {
   walletId: string
   examType: ExamTypeEnum
@@ -172,6 +192,15 @@ export const walletApi = apiSlice.injectEndpoints({
       invalidatesTags: ['Wallet', 'School'],
     }),
 
+    returnPointsToWallet: builder.mutation<ReturnPointsResponse, ReturnPointsRequest>({
+      query: (body) => ({
+        url: endpoints.RETURN_POINTS,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Wallet', 'School'],
+    }),
+
     initiateWalletTopup: builder.mutation<InitiateTopupResponse, InitiateTopupRequest>({
       query: (body) => ({
         url: endpoints.INITIATE_WALLET_TOPUP,
@@ -221,6 +250,7 @@ export const {
   useGetWalletSummaryQuery,
   useGetWalletTransactionsQuery,
   usePurchasePointsMutation,
+  useReturnPointsToWalletMutation,
   useInitiateWalletTopupMutation,
   useLazyVerifyWalletTopupQuery,
   useTransferPointsMutation,

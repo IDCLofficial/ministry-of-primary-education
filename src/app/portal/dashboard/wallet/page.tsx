@@ -15,9 +15,6 @@ import TransferPointsModal from './components/TransferPointsModal'
 
 const EXAM_TYPES = Object.values(ExamTypeEnum)
 
-const formatNaira = (n: number) =>
-  new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n || 0)
-
 // The per-exam cost-per-point, mirrored from the backend's EXAM_PAYMENT_CONFIG,
 // used only to show an estimate before a wallet exists yet (once it exists,
 // the wallet summary itself carries the real costPerPoint).
@@ -46,7 +43,7 @@ export default function WalletPage() {
   const closeModal = () => setModal({ kind: 'none' })
   const walletByExamType = new Map(wallets.map((w) => [w.examType, w]))
 
-  const totalBalance = wallets.reduce((sum, w) => sum + w.currentBalance, 0)
+  const totalPointsAvailable = wallets.reduce((sum, w) => sum + w.pointsAvailable, 0)
 
   return (
     <div className="sm:p-4 p-2 bg-[#F3F3F3] min-h-screen relative w-full flex flex-col">
@@ -63,11 +60,11 @@ export default function WalletPage() {
               Back to Schools
             </Link>
 
-            {/* ── Hero: total balance ── */}
+            {/* ── Hero: total points available ── */}
             <div className="flex items-center justify-between gap-4 flex-wrap bg-green-50 border border-green-100 rounded-xl px-6 py-5 mb-6">
               <div>
-                <p className="text-xs font-medium text-green-700/70 mb-1">Total Wallet Balance</p>
-                <p className="text-2xl sm:text-3xl font-bold tabular-nums text-green-900">{formatNaira(totalBalance)}</p>
+                <p className="text-xs font-medium text-green-700/70 mb-1">Total Points Available</p>
+                <p className="text-2xl sm:text-3xl font-bold tabular-nums text-green-900">{totalPointsAvailable}</p>
               </div>
               <button
                 onClick={() => setModal({ kind: 'transfer' })}
