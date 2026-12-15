@@ -15,7 +15,7 @@ import TransferPointsModal from './components/TransferPointsModal'
 
 const EXAM_TYPES = Object.values(ExamTypeEnum)
 
-const WALLET_TOPUPS_ENABLED = process.env.NEXT_PUBLIC_WALLET_TOPUPS_ENABLED !== 'false'
+const WALLET_TOPUPS_ENABLED = process.env.NEXT_PUBLIC_WALLET_TOPUPS_ENABLED === 'true'
 
 // The per-exam cost-per-point, mirrored from the backend's EXAM_PAYMENT_CONFIG,
 // used only to show an estimate before a wallet exists yet (once it exists,
