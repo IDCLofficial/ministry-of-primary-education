@@ -24,7 +24,7 @@ const formatAmount = (amount: number) => {
 
 const ITEMS_PER_PAGE = 10;
 
-export default function InvoiceTable() {
+export default function InvoiceTable({ examYear }: { examYear?: number | null } = {}) {
   const {token} = useAuth();
   const [transactions, setTransactions] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,9 +35,10 @@ export default function InvoiceTable() {
   const [selectedPeriod] = useState<'1day' | '1week' | '1month' | '1year' | 'all'>('all');
   const {selectedDate} = useDate()
 
-  // Snap back to the first page whenever the date/period filter changes, before the fetch below
-  // runs — otherwise a filter change while on page 3 would request page 3 of a different result set.
-  const filterKey = `${selectedDate?.toISOString() ?? ''}|${selectedPeriod}`;
+  // Snap back to the first page whenever the date/period/session filter changes, before the
+  // fetch below runs — otherwise a filter change while on page 3 would request page 3 of a
+  // different result set.
+  const filterKey = `${selectedDate?.toISOString() ?? ''}|${selectedPeriod}|${examYear ?? ''}`;
   const [activeFilterKey, setActiveFilterKey] = useState(filterKey);
   if (activeFilterKey !== filterKey) {
     setActiveFilterKey(filterKey);
@@ -53,7 +54,7 @@ export default function InvoiceTable() {
       try {
         setLoading(true);
         // `limit` must be sent explicitly: the API caps a page at 20 records when it is omitted.
-        const result = await getPaymentsData(tokenKey, page, ITEMS_PER_PAGE, date, period);
+        const result = await getPaymentsData(tokenKey, page, ITEMS_PER_PAGE, date, period, examYear ?? undefined);
         if (cancelled) return;
 
         setTransactions(result.payments || []);
@@ -73,7 +74,7 @@ export default function InvoiceTable() {
     fetchData(token, currentPage, selectedDate?.toISOString(), selectedPeriod);
 
     return () => { cancelled = true; };
-  }, [token, selectedDate, selectedPeriod, currentPage]);
+  }, [token, selectedDate, selectedPeriod, currentPage, examYear]);
 
   // The server returns exactly the rows for this page, so there is nothing to slice.
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;

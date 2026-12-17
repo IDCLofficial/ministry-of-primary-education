@@ -1,12 +1,13 @@
 "use client"
 
 import { useAuth } from '@/app/portal/iirs/providers/AuthProvider';
-import { getTransactionData } from "@/lib/iirs/dataInteraction";
+import { getTransactionData, getWalletTopupStats } from "@/lib/iirs/dataInteraction";
 import { useEffect, useState } from "react";
 import { FiTrendingUp, FiDollarSign, FiChevronDown } from "react-icons/fi";
 import { HiOutlineBuildingLibrary } from "react-icons/hi2";
 import { BsReceipt, BsCreditCard, BsCalendar } from "react-icons/bs";
 import { useDate } from '../../context/dateContext';
+import { useExamSession } from '../../context/examSessionContext';
 import { FaNairaSign } from 'react-icons/fa6';
 import BreakDown from "./BreakDown";
 
@@ -40,6 +41,8 @@ export default function MetricsCards({ role }: { role: "moe" | "iirs" | "idcl" |
   const [selectedPeriod, setSelectedPeriod] = useState<'today' | '1week' | '1month' | '1year' | 'all'>('all');
   const [showBreakDown, setShowBreakDown] = useState(false);
   const { selectedDate } = useDate()
+  const { selectedExamYear, selectedSession } = useExamSession();
+  const isWalletSession = selectedSession?.mode === 'wallet';
 
   // Helper function to get period label
   const getPeriodLabel = () => {
@@ -54,18 +57,49 @@ export default function MetricsCards({ role }: { role: "moe" | "iirs" | "idcl" |
   };
 
   useEffect(() => {
-    // if(!token || token === null) return;
+    // Not yet known which session is active — wait rather than fetching the wrong model's data.
+    if (!selectedSession) return;
+
     async function getData(tokenKey: string) {
       try {
         setIsLoading(true);
-        const result = await getTransactionData(
-          tokenKey!,
-          'all',
-          selectedDate?.toDateString(),
-          'dashboard'
-        );
-        console.log(result)
-        setData(result)
+
+        if (isWalletSession) {
+          // A 'wallet' session's exam payments live in WalletTopup, not
+          // StudentPayment — map its stats onto the same card shape instead
+          // of calling the per-school stats endpoint, which would just
+          // report zeroes for this session.
+          const walletStats = await getWalletTopupStats(
+            tokenKey!,
+            selectedDate?.toDateString(),
+            selectedExamYear ?? undefined
+          );
+          setData({
+            totalPayments: walletStats.totalTopups,
+            totalAmountProcessedByTsa: walletStats.totalAmount,
+            totalTsaEarnings: walletStats.totalTsaEarnings,
+            totalIdclEarnings: walletStats.totalIdclEarnings,
+            totalPaystackCharge: Math.max(
+              0,
+              walletStats.totalAmount - walletStats.totalTsaEarnings - walletStats.totalIdclEarnings
+            ),
+            recentPayments: walletStats.recentTopups,
+            totalLatestPayout: 0,
+            totalLatestIdclPayout: 0,
+            totalLatestTsaPayout: 0,
+          });
+        } else {
+          const result = await getTransactionData(
+            tokenKey!,
+            'all',
+            selectedDate?.toDateString(),
+            'dashboard',
+            selectedExamYear ?? undefined
+          );
+          console.log(result)
+          setData(result)
+        }
+
         setIsLoading(false);
       } catch (e) {
         console.error('Error fetching data:', e);
@@ -74,7 +108,7 @@ export default function MetricsCards({ role }: { role: "moe" | "iirs" | "idcl" |
       }
     }
     getData(token || "");
-  }, [token, selectedPeriod, selectedDate])
+  }, [token, selectedPeriod, selectedDate, selectedExamYear, isWalletSession, selectedSession])
 
   if (isLoading) {
     return (
@@ -148,7 +182,7 @@ export default function MetricsCards({ role }: { role: "moe" | "iirs" | "idcl" |
             <p className="text-2xl lg:text-3xl font-bold text-green-900 break-words">₦{data?.totalAmountProcessedByTsa?.toLocaleString() || 0}</p>
             <div className="flex items-center justify-between space-x-2 pt-1">
               <span className="text-xs font-medium text-green-600 bg-green-200 px-2 py-1 rounded-full">{getPeriodLabel()}</span>
-              {role === 'idcl' && <p className="text-sm text-blue-600 flex items-center">Total Payout Today: <FaNairaSign className='text-sm' />{data?.totalLatestPayout?.toLocaleString() || 0}</p>}
+              {role === 'idcl' && !isWalletSession && <p className="text-sm text-blue-600 flex items-center">Total Payout Today: <FaNairaSign className='text-sm' />{data?.totalLatestPayout?.toLocaleString() || 0}</p>}
             </div>
           </div>
         </div>
@@ -165,7 +199,7 @@ export default function MetricsCards({ role }: { role: "moe" | "iirs" | "idcl" |
             <p className="text-2xl lg:text-3xl font-bold text-purple-900 break-words">₦{data?.totalTsaEarnings?.toLocaleString() || 0}</p>
             <div className="flex items-center justify-between space-x-2 pt-1">
               <span className="text-xs font-medium text-purple-600 bg-purple-200 px-2 py-1 rounded-full">{getPeriodLabel()}</span>
-              <p className="text-sm text-blue-600 flex items-center">TSA Payout Today: <FaNairaSign className='text-sm' />{data?.totalLatestTsaPayout?.toLocaleString() || 0}</p>
+              {!isWalletSession && <p className="text-sm text-blue-600 flex items-center">TSA Payout Today: <FaNairaSign className='text-sm' />{data?.totalLatestTsaPayout?.toLocaleString() || 0}</p>}
             </div>
           </div>
         </div>
@@ -182,7 +216,7 @@ export default function MetricsCards({ role }: { role: "moe" | "iirs" | "idcl" |
             <p className="text-2xl lg:text-3xl font-bold text-amber-900 break-words">₦{data?.totalIdclEarnings?.toLocaleString() || 0}</p>
             <div className="flex items-center justify-between space-x-2 pt-1">
               <span className="text-xs font-medium text-amber-600 bg-amber-200 px-2 py-1 rounded-full">{getPeriodLabel()}</span>
-              {role === 'idcl' && <p className="text-sm text-blue-600 flex items-center">IDCL Payout Today: <FaNairaSign className='text-sm' />{data?.totalLatestIdclPayout?.toLocaleString() || 0}</p>}
+              {role === 'idcl' && !isWalletSession && <p className="text-sm text-blue-600 flex items-center">IDCL Payout Today: <FaNairaSign className='text-sm' />{data?.totalLatestIdclPayout?.toLocaleString() || 0}</p>}
             </div>
           </div>
         </div>
@@ -195,7 +229,7 @@ export default function MetricsCards({ role }: { role: "moe" | "iirs" | "idcl" |
                 <BsCreditCard className="text-white text-xl" />
               </div>
             </div>
-            <h3 className="text-xs font-semibold text-rose-700 uppercase tracking-wide">Paystack Charges</h3>
+            <h3 className="text-xs font-semibold text-rose-700 uppercase tracking-wide">{isWalletSession ? 'Gateway Charges' : 'Paystack Charges'}</h3>
             <p className="text-2xl lg:text-3xl font-bold text-rose-900 break-words">₦{data?.totalPaystackCharge?.toLocaleString() || 0}</p>
             <div className="flex items-center space-x-2 pt-1">
               <span className="text-xs font-medium text-rose-600 bg-rose-200 px-2 py-1 rounded-full">{getPeriodLabel()}</span>

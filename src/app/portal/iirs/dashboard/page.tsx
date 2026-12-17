@@ -3,13 +3,17 @@
 import { useState } from 'react';
 import { IoDownloadOutline } from 'react-icons/io5';
 import InvoiceTable from './components/InvoiceTable';
+import WalletTopupTransactionsTable from './components/WalletTopupTransactionsTable';
 import MetricsCards from './components/MetricsCards';
 import DownloadReportButton from './components/DownloadReportButton';
 import ExportPaymentsModal from './components/ExportPaymentsModal';
+import SessionToggle from './components/SessionToggle';
 import { useAuth } from '../providers/AuthProvider';
+import { useExamSession } from '../context/examSessionContext';
 
 export default function Dashboard() {
     const { isLoading, role } = useAuth();
+    const { selectedExamYear, selectedSession } = useExamSession();
     const [showExportModal, setShowExportModal] = useState(false);
 
     if (isLoading) {
@@ -29,12 +33,15 @@ export default function Dashboard() {
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6 sm:mb-8">
                     <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-                        IIRS Dashboard 
+                        IIRS Dashboard
                         <span className="text-gray-500 text-sm sm:text-base block sm:inline mt-1 sm:mt-0">
                             {role === "iirs" ? "" : "(View Only)"}
                         </span>
                     </h1>
-                    <DownloadReportButton />
+                    <div className="flex items-center gap-3">
+                        <SessionToggle />
+                        <DownloadReportButton />
+                    </div>
                 </div>
 
                 {/* Metrics Cards */}
@@ -55,9 +62,13 @@ export default function Dashboard() {
 
                 {/* Main Content Grid */}
                 <div className="grid grid-cols-1 gap-6">
-                    {/* Left Column - Invoice Table */}
+                    {/* Left Column - Transactions, source depends on the selected session */}
                     <div className="lg:col-span-2">
-                        <InvoiceTable />
+                        {selectedSession?.mode === 'wallet' ? (
+                            <WalletTopupTransactionsTable examYear={selectedExamYear} />
+                        ) : (
+                            <InvoiceTable examYear={selectedExamYear} />
+                        )}
                     </div>
 
                     {/* Right Column - Charts

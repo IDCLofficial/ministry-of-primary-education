@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { AuthProvider } from "./providers/AuthProvider";
 import NextTopLoader from "nextjs-toploader";
 import { DateProvider } from "./context/dateContext";
+import { ExamSessionProvider } from "./context/examSessionContext";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
     return (
@@ -12,7 +13,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             />
             <AuthProvider>
                 <DateProvider>
-                    {children}
+                    <ExamSessionProvider>
+                        {children}
+                    </ExamSessionProvider>
                 </DateProvider>
             </AuthProvider>
         </Fragment>

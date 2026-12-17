@@ -15,10 +15,10 @@ interface TopUpModalProps {
 const formatNaira = (n: number) =>
   new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(n || 0)
 
-const QUICK_AMOUNTS = [1000, 5000, 10000, 20000, 50000, 100000]
+const QUICK_STUDENT_COUNTS = [10, 25, 50, 100, 200, 500]
 
 export default function TopUpModal({ isOpen, onClose, examType, costPerPoint }: TopUpModalProps) {
-  const [amount, setAmount] = useState('')
+  const [students, setStudents] = useState('')
   const [createOrGetWallet] = useCreateOrGetWalletMutation()
   const [initiateTopup, { isLoading }] = useInitiateWalletTopupMutation()
 
@@ -29,19 +29,22 @@ export default function TopUpModal({ isOpen, onClose, examType, costPerPoint }: 
   }, [isOpen, onClose])
 
   useEffect(() => {
-    if (isOpen) setAmount('')
+    if (isOpen) setStudents('')
   }, [isOpen])
 
   if (!isOpen) return null
 
-  const numericAmount = Number(amount)
-  const isValid = Number.isFinite(numericAmount) && numericAmount >= 100
-  const estimatedPoints = costPerPoint > 0 ? Math.floor(numericAmount / costPerPoint) : 0
+  const numberOfStudents = Math.floor(Number(students))
+  // Computed by multiplication, never by dividing an entered amount back into
+  // points — that floor-division path is exactly what let a paid-in amount
+  // and the points actually credited quietly drift apart.
+  const computedAmount = numberOfStudents > 0 ? numberOfStudents * costPerPoint : 0
+  const isValid = Number.isFinite(numberOfStudents) && numberOfStudents >= 1 && computedAmount >= 100
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!isValid) {
-      toast.error('Please enter an amount of at least ₦100')
+      toast.error('Please enter at least 1 student')
       return
     }
 
@@ -52,8 +55,8 @@ export default function TopUpModal({ isOpen, onClose, examType, costPerPoint }: 
       const result = await initiateTopup({
         walletId: wallet.walletId,
         examType,
-        amount: numericAmount,
-        numberOfStudents: estimatedPoints,
+        amount: computedAmount,
+        numberOfStudents,
         callbackUrl,
       }).unwrap()
 
@@ -69,56 +72,91 @@ export default function TopUpModal({ isOpen, onClose, examType, costPerPoint }: 
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
-        {/* Light tinted header, matching the wallet card style */}
-        <div className="relative bg-green-50 border-b border-green-100 px-6 pt-6 pb-8">
-          <button onClick={onClose} className="absolute top-5 right-5 text-green-700/50 hover:text-green-900 cursor-pointer">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden max-h-[90vh] flex flex-col">
+        {/* Header — states plainly what this screen is for and what rate applies */}
+        <div className="relative bg-green-50 border-b border-green-100 px-6 py-5 shrink-0">
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute top-4 right-4 text-green-700 hover:text-green-900 cursor-pointer p-1"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
-          <p className="text-sm font-medium text-green-900 mb-1">Add Money &middot; {examType} Wallet</p>
-          <p className="text-xs text-green-700/60">Enter how much you want to pay in</p>
+          <p className="text-lg font-bold text-green-900 pr-8">Top Up {examType} Wallet</p>
+          <p className="text-sm text-green-800 mt-1">
+            Price per student: <span className="font-semibold">{formatNaira(costPerPoint)}</span>
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="px-6 -mt-4">
-          {/* Big centered amount entry, floating over the header like a fintech funding screen */}
-          <div className="bg-white border border-gray-200 rounded-2xl shadow-md px-4 py-5 flex items-center justify-center gap-1">
-            <span className="text-2xl sm:text-3xl font-bold text-gray-400">₦</span>
-            <input
-              type="number"
-              min={100}
-              step={100}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="0"
-              autoFocus
-              className="w-full text-center text-3xl sm:text-4xl font-bold text-gray-900 focus:outline-none tabular-nums"
-            />
+        <form onSubmit={handleSubmit} className="px-6 py-5 overflow-y-auto flex flex-col gap-5">
+          {/* Student-count entry — the one thing an AEE actually has to decide */}
+          <div>
+            <label htmlFor="topup-students" className="block text-sm font-semibold text-gray-800 mb-1.5">
+              How many students are you paying for?
+            </label>
+            <p className="text-xs text-gray-500 mb-3">
+              Enter the number of students from your LGA you want to register for {examType}. We work out the amount for you.
+            </p>
+
+            <div className="bg-white border-2 border-gray-200 focus-within:border-green-500 rounded-xl px-4 py-4 flex items-center gap-3 transition-colors">
+              <input
+                id="topup-students"
+                type="number"
+                min={1}
+                step={1}
+                value={students}
+                onChange={(e) => setStudents(e.target.value)}
+                placeholder="e.g. 50"
+                autoFocus
+                className="w-full text-3xl sm:text-4xl font-bold text-gray-900 focus:outline-none tabular-nums placeholder:text-gray-300"
+              />
+              <span className="text-sm font-medium text-gray-500 whitespace-nowrap">student(s)</span>
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 justify-center mt-4">
-            {QUICK_AMOUNTS.map((v) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setAmount(String(v))}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors ${
-                  numericAmount === v ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
-              >
-                {formatNaira(v)}
-              </button>
-            ))}
+          {/* Quick-select shortcuts */}
+          <div>
+            <p className="text-xs font-medium text-gray-500 mb-2">Quick select</p>
+            <div className="flex flex-wrap gap-2">
+              {QUICK_STUDENT_COUNTS.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setStudents(String(v))}
+                  className={`px-3.5 py-1.5 rounded-full text-sm font-medium cursor-pointer transition-colors ${
+                    numberOfStudents === v ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {numericAmount > 0 && costPerPoint > 0 && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-sm text-green-800 mt-4 text-center">
-              ≈ <span className="font-semibold">{estimatedPoints}</span> point(s) for {examType} (₦{costPerPoint.toLocaleString()} per point) — enough for {estimatedPoints} student(s).
+          {/* Itemized breakdown, so the total is never a mystery */}
+          {numberOfStudents > 0 && costPerPoint > 0 && (
+            <div className="bg-gray-50 border border-gray-200 rounded-xl p-4">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Summary</p>
+              <div className="space-y-2 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-600">Number of students</span>
+                  <span className="font-medium text-gray-900 tabular-nums">{numberOfStudents}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-600">Price per student</span>
+                  <span className="font-medium text-gray-900 tabular-nums">{formatNaira(costPerPoint)}</span>
+                </div>
+              </div>
+              <div className="border-t border-gray-200 mt-3 pt-3 flex items-center justify-between">
+                <span className="text-base font-semibold text-gray-900">Total to pay</span>
+                <span className="text-xl font-bold text-green-700 tabular-nums">{formatNaira(computedAmount)}</span>
+              </div>
             </div>
           )}
 
-          <div className="flex gap-3 pt-5 pb-6">
+          <div className="flex gap-3 pt-1">
             <button
               type="button"
               onClick={onClose}
@@ -131,7 +169,7 @@ export default function TopUpModal({ isOpen, onClose, examType, costPerPoint }: 
               disabled={!isValid || isLoading}
               className="flex-1 px-4 py-3 bg-green-600 text-white rounded-full hover:bg-green-700 transition-colors font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isLoading ? 'Please wait...' : isValid ? `Pay ${formatNaira(numericAmount)}` : 'Enter an amount'}
+              {isLoading ? 'Please wait...' : isValid ? `Pay ${formatNaira(computedAmount)}` : 'Enter number of students'}
             </button>
           </div>
         </form>

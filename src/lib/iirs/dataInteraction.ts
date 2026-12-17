@@ -46,7 +46,8 @@ export async function getTransactionData(
   token: string,
   period: 'today' | '1week' | '1month' | '1year' | 'all' = 'all',
   date?: string,
-  mode: 'dashboard' | 'report' = 'dashboard'
+  mode: 'dashboard' | 'report' = 'dashboard',
+  examYear?: number
 ): Promise<statsData> {
 
   const params = new URLSearchParams();
@@ -60,6 +61,10 @@ export async function getTransactionData(
 
   params.append('mode', mode);
 
+  if (examYear) {
+    params.append('examYear', String(examYear));
+  }
+
   const response = await fetch(
     `${BASE_URL}/stats?${params.toString()}`,
     {
@@ -71,6 +76,31 @@ export async function getTransactionData(
   );
 
   return response.json();
+}
+
+export interface ExamYearSession {
+    examYear: number;
+    mode: 'wallet' | 'school';
+}
+
+export interface SessionsResponse {
+    activeExamYear: number;
+    sessions: ExamYearSession[];
+}
+
+export async function getSessions(token: string): Promise<SessionsResponse> {
+    const response = await fetch(`${BASE_URL}/sessions`, {
+        method: 'GET',
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    });
+
+    if (!response.ok) {
+        throw new Error(`Failed to fetch sessions: ${response.statusText}`);
+    }
+
+    return response.json();
 }
 
 export interface PaymentsData {
@@ -129,13 +159,15 @@ export async function getPaymentsData(
     page: number = 1,
     limit?: number,
     date?: string,
-    period: '1day' | '1week' | '1month' | '1year' | 'all' = 'all'
+    period: '1day' | '1week' | '1month' | '1year' | 'all' = 'all',
+    examYear?: number
 ): Promise<PaymentsData> {
     const params = new URLSearchParams();
     params.append('page', page.toString());
     if (limit) params.append('limit', limit.toString());
     params.append('period', period);
     if (date) params.append('date', date);
+    if (examYear) params.append('examYear', String(examYear));
 
     const response = await fetch(`${BASE_URL}/payments?${params.toString()}`, {
         method: 'GET',
@@ -312,6 +344,143 @@ export async function exportPaymentsCsv(
     const disposition = response.headers.get('Content-Disposition');
     const filenameMatch = disposition?.match(/filename="(.+)"/);
     link.download = filenameMatch?.[1] || `payments_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+}
+
+export interface WalletTopupBreakdownRow {
+    count: number;
+    amount: number;
+}
+
+export interface WalletTopupExamTypeBreakdownRow extends WalletTopupBreakdownRow {
+    examType: string;
+    tsaEarnings: number;
+    idclEarnings: number;
+}
+
+export interface WalletTopupStats {
+    totalTopups: number;
+    totalAmount: number;
+    totalTsaEarnings: number;
+    totalIdclEarnings: number;
+    byGateway: (WalletTopupBreakdownRow & { gateway: string })[];
+    byMethod: (WalletTopupBreakdownRow & { method: string })[];
+    byLga: (WalletTopupBreakdownRow & { lga: string })[];
+    byExamType: WalletTopupExamTypeBreakdownRow[];
+    recentTopups: WalletTopupRecord[];
+}
+
+export interface WalletTopupRecord {
+    id: string;
+    aeeName: string;
+    aeePhoneNumber: string;
+    lga: string;
+    numberOfStudents: number | null;
+    examType: string | null;
+    examYear: number | null;
+    amount: number;
+    tsaEarning: number;
+    idclEarning: number;
+    gateway: string;
+    method: string | null;
+    completedAt: string;
+    reference: string;
+}
+
+export interface WalletTopupsData {
+    topups: WalletTopupRecord[];
+    pagination: Pagination;
+}
+
+export async function getWalletTopupStats(
+    token: string,
+    date?: string,
+    examYear?: number
+): Promise<WalletTopupStats> {
+    const params = new URLSearchParams();
+    if (date) params.append('date', date);
+    if (examYear) params.append('examYear', String(examYear));
+
+    const response = await fetch(`${BASE_URL}/wallet-topups/stats?${params.toString()}`, {
+        method: 'GET',
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    });
+
+    if (!response.ok) {
+        throw new Error(`Failed to fetch wallet top-up stats: ${response.statusText}`);
+    }
+
+    return response.json();
+}
+
+export async function getWalletTopupsData(
+    token: string,
+    page: number = 1,
+    limit?: number,
+    date?: string,
+    examYear?: number
+): Promise<WalletTopupsData> {
+    const params = new URLSearchParams();
+    params.append('page', page.toString());
+    if (limit) params.append('limit', limit.toString());
+    if (date) params.append('date', date);
+    if (examYear) params.append('examYear', String(examYear));
+
+    const response = await fetch(`${BASE_URL}/wallet-topups?${params.toString()}`, {
+        method: 'GET',
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    });
+
+    if (!response.ok) {
+        throw new Error(`Failed to fetch wallet top-ups: ${response.statusText}`);
+    }
+
+    return response.json();
+}
+
+export interface ExportWalletTopupsParams {
+    from?: string;
+    to?: string;
+}
+
+/**
+ * Downloads the CSV export of completed wallet top-ups for the given date
+ * range, mirroring exportPaymentsCsv's browser-download pattern.
+ */
+export async function exportWalletTopupsCsv(
+    token: string,
+    params: ExportWalletTopupsParams
+): Promise<void> {
+    const query = new URLSearchParams();
+    if (params.from) query.append('from', params.from);
+    if (params.to) query.append('to', params.to);
+
+    const response = await fetch(`${BASE_URL}/wallet-topups/export/csv?${query.toString()}`, {
+        method: 'GET',
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    });
+
+    if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.message || `Failed to export wallet top-ups: ${response.statusText}`);
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const disposition = response.headers.get('Content-Disposition');
+    const filenameMatch = disposition?.match(/filename="(.+)"/);
+    link.download = filenameMatch?.[1] || `wallet_topups_${new Date().toISOString().split('T')[0]}.csv`;
     document.body.appendChild(link);
     link.click();
     link.remove();
